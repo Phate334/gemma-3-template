@@ -1,21 +1,29 @@
 {{ bos_token }}
-{%- set first = messages[0] if messages else none -%}
-{%- set has_system = first and first['role'] == 'system' -%}
-{%- set conversation = messages[1:] if has_system else messages -%}
+{%- if messages|length > 0 and messages[0]['content'] is string -%}
+{%- set _cap_string = messages[0]['content'] | trim -%}
+{%- endif -%}
+{%- if messages|length > 0 and messages[0]['content'] is iterable and messages[0]['content'] is not string and messages[0]['content']|length > 0 -%}
+{%- set _cap_type = messages[0]['content'][0]['type'] -%}
+{%- endif -%}
+{%- set has_system = messages|length > 0 and messages[0]['role'] == 'system' -%}
 
 {%- if has_system or tools -%}
 {{ '<start_of_turn>system\n' }}
 {%- if has_system -%}
-{%- if first['content'] is string -%}
-{{ first['content'] | trim }}
-{%- elif first['content'] is iterable -%}
-{%- for item in first['content'] -%}
+{%- if messages[0]['content'] is string -%}
+{{ messages[0]['content'] | trim }}
+{%- elif messages[0]['content'] is iterable -%}
+{%- for item in messages[0]['content'] -%}
 {%- if item['type'] == 'text' -%}
 {{ item['text'] | trim }}
-{%- elif item['type'] == 'image' -%}
+{%- elif item['type'] == 'media_marker' or item['type'] == 'image' or item['type'] == 'image_url' -%}
 <start_of_image>
+{%- else -%}
+{{ raise_exception('Unsupported system content type: ' + item['type']) }}
 {%- endif -%}
 {%- endfor -%}
+{%- else -%}
+{{ raise_exception('Invalid system content type') }}
 {%- endif -%}
 {%- endif -%}
 
@@ -32,7 +40,10 @@ Available tools:
 {{ '<end_of_turn>\n' }}
 {%- endif -%}
 
-{%- for message in conversation -%}
+{%- for message in messages -%}
+{%- if loop.first and message['role'] == 'system' -%}
+{%- continue -%}
+{%- endif -%}
 {%- if message['role'] == 'user' -%}
 {{ '<start_of_turn>user\n' }}
 {%- if message['content'] is string -%}
@@ -41,26 +52,34 @@ Available tools:
 {%- for item in message['content'] -%}
 {%- if item['type'] == 'text' -%}
 {{ item['text'] | trim }}
-{%- elif item['type'] == 'image' -%}
+{%- elif item['type'] == 'media_marker' or item['type'] == 'image' or item['type'] == 'image_url' -%}
 <start_of_image>
+{%- else -%}
+{{ raise_exception('Unsupported user content type: ' + item['type']) }}
 {%- endif -%}
 {%- endfor -%}
+{%- else -%}
+{{ raise_exception('Invalid user content type') }}
 {%- endif -%}
 {{ '<end_of_turn>\n' }}
 {%- elif message['role'] == 'assistant' -%}
 {{ '<start_of_turn>model\n' }}
-{%- if message.get('content') is string -%}
+{%- if message['content'] is string -%}
 {{ message['content'] | trim }}
-{%- elif message.get('content') is iterable -%}
+{%- elif message['content'] is iterable -%}
 {%- for item in message['content'] -%}
 {%- if item['type'] == 'text' -%}
 {{ item['text'] | trim }}
-{%- elif item['type'] == 'image' -%}
+{%- elif item['type'] == 'media_marker' or item['type'] == 'image' or item['type'] == 'image_url' -%}
 <start_of_image>
+{%- else -%}
+{{ raise_exception('Unsupported assistant content type: ' + item['type']) }}
 {%- endif -%}
 {%- endfor -%}
+{%- elif message['content'] is not none -%}
+{{ raise_exception('Invalid assistant content type') }}
 {%- endif -%}
-{%- if message.get('tool_calls') -%}
+{%- if message['tool_calls'] is defined and message['tool_calls'] -%}
 {%- for tc in message['tool_calls'] -%}
 TOOL_CALL {{ {'name': tc['function']['name'], 'arguments': tc['function']['arguments']} | tojson }}
 {%- endfor -%}
@@ -68,13 +87,13 @@ TOOL_CALL {{ {'name': tc['function']['name'], 'arguments': tc['function']['argum
 {{ '<end_of_turn>\n' }}
 {%- elif message['role'] == 'tool' -%}
 {{ '<start_of_turn>user\n' }}
-Tool result for {{ message.get('name', 'tool') }}:
-{%- if message.get('content') is string -%}
+Tool result for {{ message['name'] if message['name'] is defined else 'tool' }}:
+{%- if message['content'] is string -%}
 {{ message['content'] | trim }}
-{%- elif message.get('content') is mapping -%}
+{%- elif message['content'] is mapping -%}
 {{ message['content'] | tojson }}
 {%- else -%}
-{{ message.get('content') | tojson }}
+{{ message['content'] | tojson }}
 {%- endif -%}
 {{ '<end_of_turn>\n' }}
 {%- endif -%}

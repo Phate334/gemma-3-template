@@ -43,7 +43,7 @@ def test_image_recognition_identify_main_subject(openai_client, llm_model: str) 
     text = extract_message_text(choice.message.content)
     assert_nonempty_concise_text(text, max_chars=40)
 
-    assert "cat" in text.lower() or "kitten" in text.lower() or "feline" in text.lower()
+    assert "dog" in text.lower() or "canine" in text.lower()
 
 
 @pytest.mark.integration

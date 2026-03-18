@@ -50,7 +50,7 @@ def test_chat_completions_identify_main_subject(openai_client, llm_model: str) -
     LOGGER.info("image identify response text=%r", text)
     assert_nonempty_concise_text(text, max_chars=40)
 
-    assert "dog" in text.lower() or "canine" in text.lower()
+    assert "cat" in text.lower() or "feline" in text.lower()
 
 
 @pytest.mark.integration

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 
 import pytest
 
@@ -9,6 +10,8 @@ from .conftest import (
     assert_nonempty_concise_text,
     extract_message_text,
 )
+
+LOGGER = logging.getLogger("tests.integration.function_calling")
 
 
 @pytest.mark.integration
@@ -50,6 +53,7 @@ def test_function_calling_add_numbers(openai_client, llm_model: str) -> None:
     assert tool_call.function.name == "add_numbers"
 
     arguments = json.loads(tool_call.function.arguments)
+    LOGGER.info("add_numbers tool call arguments=%r", arguments)
     assert arguments.get("a") == 2
     assert arguments.get("b") == 3
 
@@ -78,6 +82,7 @@ def test_function_calling_add_numbers(openai_client, llm_model: str) -> None:
     assert_finish_reason_not_length(choice2.finish_reason)
 
     text = extract_message_text(choice2.message.content)
+    LOGGER.info("add_numbers followup response text=%r", text)
     assert_nonempty_concise_text(text, max_chars=64)
     assert "5" in text
 
@@ -118,6 +123,7 @@ def test_function_calling_check_even_odd(openai_client, llm_model: str) -> None:
     assert tool_call.function.name == "is_even"
 
     arguments = json.loads(tool_call.function.arguments)
+    LOGGER.info("is_even tool call arguments=%r", arguments)
     assert arguments.get("n") == 7
 
     tool_result = "false" if arguments["n"] % 2 else "true"
@@ -146,6 +152,7 @@ def test_function_calling_check_even_odd(openai_client, llm_model: str) -> None:
     assert_finish_reason_not_length(choice2.finish_reason)
 
     text = extract_message_text(choice2.message.content)
+    LOGGER.info("is_even followup response text=%r", text)
     assert_nonempty_concise_text(text, max_chars=64)
     assert "no" in text.lower() or "false" in text.lower() or "not" in text.lower()
 
@@ -195,6 +202,9 @@ def test_chat_completions_streaming(openai_client, llm_model: str) -> None:
 
     assert tool_call_name == "add_numbers"
     arguments = json.loads(tool_call_arguments)
+    LOGGER.info(
+        "chat streaming tool call name=%r arguments=%r", tool_call_name, arguments
+    )
     assert arguments.get("a") == 2
     assert arguments.get("b") == 3
 
@@ -244,6 +254,7 @@ def test_responses_add_numbers(openai_client, llm_model: str) -> None:
     assert tool_call.name == "add_numbers"
 
     arguments = json.loads(tool_call.arguments)
+    LOGGER.info("responses add_numbers tool call arguments=%r", arguments)
     assert arguments.get("a") == 2
     assert arguments.get("b") == 3
 
@@ -260,6 +271,7 @@ def test_responses_add_numbers(openai_client, llm_model: str) -> None:
     )
 
     text = (followup.output_text or "").strip()
+    LOGGER.info("responses add_numbers followup text=%r", text)
     assert_nonempty_concise_text(text, max_chars=64)
     assert "5" in text
 
@@ -296,6 +308,7 @@ def test_responses_check_even_odd(openai_client, llm_model: str) -> None:
     assert tool_call.name == "is_even"
 
     arguments = json.loads(tool_call.arguments)
+    LOGGER.info("responses is_even tool call arguments=%r", arguments)
     assert arguments.get("n") == 7
 
     tool_result = "false" if arguments["n"] % 2 else "true"
@@ -311,6 +324,7 @@ def test_responses_check_even_odd(openai_client, llm_model: str) -> None:
     )
 
     text = (followup.output_text or "").strip()
+    LOGGER.info("responses is_even followup text=%r", text)
     assert_nonempty_concise_text(text, max_chars=64)
     assert "no" in text.lower() or "false" in text.lower() or "not" in text.lower()
 
@@ -357,5 +371,8 @@ def test_responses_streaming(openai_client, llm_model: str) -> None:
 
     assert tool_call_name == "add_numbers"
     arguments = json.loads(tool_call_arguments)
+    LOGGER.info(
+        "responses streaming tool call name=%r arguments=%r", tool_call_name, arguments
+    )
     assert arguments.get("a") == 2
     assert arguments.get("b") == 3

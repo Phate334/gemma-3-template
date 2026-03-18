@@ -16,8 +16,10 @@
 {%- for item in messages[0]['content'] -%}
 {%- if item['type'] == 'text' -%}
 {{ item['text'] | trim }}
-{%- elif item['type'] == 'media_marker' or item['type'] == 'image' or item['type'] == 'image_url' -%}
-<start_of_image>
+{%- elif item['type'] == 'media_marker' -%}
+{{ item['text'] }}
+{%- elif item['type'] == 'image' or item['type'] == 'image_url' -%}
+{{ '<start_of_image>' }}
 {%- else -%}
 {{ raise_exception('Unsupported system content type: ' + item['type']) }}
 {%- endif -%}
@@ -52,8 +54,10 @@ Available tools:
 {%- for item in message['content'] -%}
 {%- if item['type'] == 'text' -%}
 {{ item['text'] | trim }}
-{%- elif item['type'] == 'media_marker' or item['type'] == 'image' or item['type'] == 'image_url' -%}
-<start_of_image>
+{%- elif item['type'] == 'media_marker' -%}
+{{ item['text'] }}
+{%- elif item['type'] == 'image' or item['type'] == 'image_url' -%}
+{{ '<start_of_image>' }}
 {%- else -%}
 {{ raise_exception('Unsupported user content type: ' + item['type']) }}
 {%- endif -%}
@@ -70,8 +74,10 @@ Available tools:
 {%- for item in message['content'] -%}
 {%- if item['type'] == 'text' -%}
 {{ item['text'] | trim }}
-{%- elif item['type'] == 'media_marker' or item['type'] == 'image' or item['type'] == 'image_url' -%}
-<start_of_image>
+{%- elif item['type'] == 'media_marker' -%}
+{{ item['text'] }}
+{%- elif item['type'] == 'image' or item['type'] == 'image_url' -%}
+{{ '<start_of_image>' }}
 {%- else -%}
 {{ raise_exception('Unsupported assistant content type: ' + item['type']) }}
 {%- endif -%}

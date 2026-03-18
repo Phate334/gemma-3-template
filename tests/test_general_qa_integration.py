@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 import pytest
 
 from .conftest import (
@@ -7,6 +9,8 @@ from .conftest import (
     assert_nonempty_concise_text,
     extract_message_text,
 )
+
+LOGGER = logging.getLogger("tests.integration.general_qa")
 
 # ==================== Chat Completions API Tests ====================
 
@@ -30,6 +34,7 @@ def test_chat_completions_short_factual_answer(openai_client, llm_model: str) ->
     assert_finish_reason_not_length(choice.finish_reason)
 
     text = extract_message_text(choice.message.content)
+    LOGGER.info("chat factual answer text=%r", text)
     assert_nonempty_concise_text(text, max_chars=32)
     assert "paris" in text.lower()
 
@@ -64,6 +69,7 @@ def test_chat_completions_rewrite_to_positive(openai_client, llm_model: str) -> 
     assert_finish_reason_not_length(choice.finish_reason)
 
     text = extract_message_text(choice.message.content)
+    LOGGER.info("chat rewrite response text=%r", text)
     assert_nonempty_concise_text(text, max_chars=120)
     assert text.strip() != original
 
@@ -93,6 +99,7 @@ def test_chat_completions_streaming(openai_client, llm_model: str) -> None:
             finish_reason = chunk.choices[0].finish_reason
 
     assert_finish_reason_not_length(finish_reason)
+    LOGGER.info("chat streaming accumulated text=%r", accumulated_text)
     assert_nonempty_concise_text(accumulated_text, max_chars=32)
     assert "paris" in accumulated_text.lower()
 
@@ -112,6 +119,7 @@ def test_responses_short_factual_answer(openai_client, llm_model: str) -> None:
 
     assert response.status in ("completed", "incomplete")
     text = (response.output_text or "").strip()
+    LOGGER.info("responses factual answer text=%r", text)
     assert_nonempty_concise_text(text, max_chars=32)
     assert "paris" in text.lower()
 
@@ -136,6 +144,7 @@ def test_responses_rewrite_to_positive(openai_client, llm_model: str) -> None:
 
     assert response.status in ("completed", "incomplete")
     text = (response.output_text or "").strip()
+    LOGGER.info("responses rewrite response text=%r", text)
     assert_nonempty_concise_text(text, max_chars=120)
     assert text.strip() != original
 

@@ -146,6 +146,11 @@ def _to_namespace(value):
     return value
 
 
+def _stream_response_generator(stream_obj):
+    """Handle streaming responses and accumulate chunks."""
+    yield from stream_obj
+
+
 class _ChatCompletionsProxy:
     def __init__(self, client: OpenAI, completions) -> None:
         self._client = client
@@ -153,18 +158,39 @@ class _ChatCompletionsProxy:
 
     def create(self, *args, **kwargs):
         converted_kwargs = _convert_multimodal_request(kwargs)
+
+        # Handle non-streaming requests with image data
         if "image_data" not in converted_kwargs:
+            if kwargs.get("stream", False):
+                # For streaming without images, use the SDK directly
+                return _stream_response_generator(
+                    self._completions.create(*args, **converted_kwargs)
+                )
             return self._completions.create(*args, **converted_kwargs)
 
+        # Handle image data requests (with or without streaming)
         endpoint = urljoin(str(self._client.base_url), "chat/completions")
-        request = Request(
-            endpoint,
-            data=json.dumps(converted_kwargs).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-        )
-        with urlopen(request, timeout=120) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        return _to_namespace(payload)
+
+        if kwargs.get("stream", False):
+            # Streaming with images using raw HTTP
+            request = Request(
+                endpoint,
+                data=json.dumps(converted_kwargs).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urlopen(request, timeout=120) as response:
+                # Stream the raw response as-is
+                return _stream_response_generator(response)
+        else:
+            # Non-streaming with images using raw HTTP
+            request = Request(
+                endpoint,
+                data=json.dumps(converted_kwargs).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urlopen(request, timeout=120) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            return _to_namespace(payload)
 
 
 class _ChatProxy:
@@ -172,10 +198,60 @@ class _ChatProxy:
         self.completions = _ChatCompletionsProxy(chat._client, chat.completions)
 
 
+class _ResponsesCompletionsProxy:
+    def __init__(self, client: OpenAI, responses) -> None:
+        self._client = client
+        self._responses = responses
+
+    def create(self, *args, **kwargs):
+        converted_kwargs = _convert_multimodal_request(kwargs)
+
+        # Handle non-streaming requests with image data
+        if "image_data" not in converted_kwargs:
+            if kwargs.get("stream", False):
+                # For streaming without images, use the SDK directly
+                return _stream_response_generator(
+                    self._responses.create(*args, **converted_kwargs)
+                )
+            return self._responses.create(*args, **converted_kwargs)
+
+        # Handle image data requests (with or without streaming)
+        endpoint = urljoin(str(self._client.base_url), "responses/completions")
+
+        if kwargs.get("stream", False):
+            # Streaming with images using raw HTTP
+            request = Request(
+                endpoint,
+                data=json.dumps(converted_kwargs).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urlopen(request, timeout=120) as response:
+                # Stream the raw response as-is
+                return _stream_response_generator(response)
+        else:
+            # Non-streaming with images using raw HTTP
+            request = Request(
+                endpoint,
+                data=json.dumps(converted_kwargs).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urlopen(request, timeout=120) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            return _to_namespace(payload)
+
+
+class _ResponsesProxy:
+    def __init__(self, responses) -> None:
+        self.completions = _ResponsesCompletionsProxy(
+            responses._client, responses.completions
+        )
+
+
 class OpenAICompatClient:
     def __init__(self, client: OpenAI) -> None:
         self._client = client
         self.chat = _ChatProxy(client.chat)
+        self.responses = _ResponsesProxy(client.responses)
 
     def close(self) -> None:
         self._client.close()

@@ -1,3 +1,23 @@
+### chat completion - text only
+POST http://localhost:8080/v1/chat/completions HTTP/1.1
+Content-Type: application/json
+
+{
+    "model": "gemma-3-4b-it-qat-GGUF",
+    "messages": [
+        {
+            "role": "system",
+            "content": "使用台灣習慣用語的正體中文回答任何問題。"
+        },
+        {
+            "role": "user",
+            "content": "What is the capital of France?"
+        }
+    ],
+    "max_tokens": 128,
+    "temperature": 0
+}
+
 ### function calling - add numbers
 POST http://localhost:8080/v1/chat/completions HTTP/1.1
 Content-Type: application/json

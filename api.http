@@ -1,0 +1,66 @@
+### function calling - add numbers
+POST http://localhost:8080/v1/chat/completions HTTP/1.1
+Content-Type: application/json
+
+{
+    "model": "gemma-3-4b-it-qat-GGUF",
+    "messages": [
+        {
+            "role": "user",
+            "content": "Add 2 and 3."
+        }
+    ],
+    "tools": [
+        {
+            "type": "function",
+            "function": {
+                "name": "add_numbers",
+                "description": "Add two integers and return the result.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "a": {"type": "integer"},
+                        "b": {"type": "integer"}
+                    },
+                    "required": ["a", "b"]
+                }
+            }
+        }
+    ],
+    "tool_choice": "auto",
+    "max_tokens": 128,
+    "temperature": 0
+}
+
+### function calling - is even
+POST http://localhost:8080/v1/chat/completions HTTP/1.1
+Content-Type: application/json
+
+{
+    "model": "gemma-3-4b-it-qat-GGUF",
+    "messages": [
+        {
+            "role": "user",
+            "content": "Is 7 an even number?"
+        }
+    ],
+    "tools": [
+        {
+            "type": "function",
+            "function": {
+                "name": "is_even",
+                "description": "Return whether the provided integer is even.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "n": {"type": "integer"}
+                    },
+                    "required": ["n"]
+                }
+            }
+        }
+    ],
+    "tool_choice": "auto",
+    "max_tokens": 128,
+    "temperature": 0
+}

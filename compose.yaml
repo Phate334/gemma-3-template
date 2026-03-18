@@ -1,0 +1,20 @@
+services:
+  llm:
+    # image: ghcr.io/ggml-org/llama.cpp:server-cuda-b7897
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b8369
+    ports:
+      - "8080:8080"
+    volumes:
+      - llm_cache:/root/.cache
+      - ./gemma-3n-fn-call-template.jinja:/app/gemma-3n-fn-call-template.jinja
+    environment:
+      - LLAMA_ARG_HF_REPO=lmstudio-community/gemma-3-4B-it-qat-GGUF
+      - LLAMA_ARG_N_PARALLEL=2
+      - LLAMA_ARG_CTX_SIZE=4096
+      - LLAMA_ARG_JINJA=1
+      - LLAMA_ARG_CHAT_TEMPLATE_FILE=/app/gemma-3-fn-call-template.jinja
+    devices:
+      - nvidia.com/gpu=all
+
+volumes:
+  llm_cache:

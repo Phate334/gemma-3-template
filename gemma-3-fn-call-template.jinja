@@ -1,0 +1,85 @@
+{{ bos_token }}
+{%- set first = messages[0] if messages else none -%}
+{%- set has_system = first and first['role'] == 'system' -%}
+{%- set conversation = messages[1:] if has_system else messages -%}
+
+{%- if has_system or tools -%}
+{{ '<start_of_turn>system\n' }}
+{%- if has_system -%}
+{%- if first['content'] is string -%}
+{{ first['content'] | trim }}
+{%- elif first['content'] is iterable -%}
+{%- for item in first['content'] -%}
+{%- if item['type'] == 'text' -%}
+{{ item['text'] | trim }}
+{%- elif item['type'] == 'image' -%}
+<start_of_image>
+{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+{%- endif -%}
+
+{%- if tools -%}
+You can call tools when needed.
+When you need a tool, respond with exactly one line in this format:
+TOOL_CALL {"name":"tool_name","arguments":{...}}
+Do not wrap TOOL_CALL in markdown code fences.
+Available tools:
+{%- for tool in tools -%}
+- {{ (tool['function'] if tool.get('type') == 'function' else tool) | tojson }}
+{%- endfor -%}
+{%- endif -%}
+{{ '<end_of_turn>\n' }}
+{%- endif -%}
+
+{%- for message in conversation -%}
+{%- if message['role'] == 'user' -%}
+{{ '<start_of_turn>user\n' }}
+{%- if message['content'] is string -%}
+{{ message['content'] | trim }}
+{%- elif message['content'] is iterable -%}
+{%- for item in message['content'] -%}
+{%- if item['type'] == 'text' -%}
+{{ item['text'] | trim }}
+{%- elif item['type'] == 'image' -%}
+<start_of_image>
+{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+{{ '<end_of_turn>\n' }}
+{%- elif message['role'] == 'assistant' -%}
+{{ '<start_of_turn>model\n' }}
+{%- if message.get('content') is string -%}
+{{ message['content'] | trim }}
+{%- elif message.get('content') is iterable -%}
+{%- for item in message['content'] -%}
+{%- if item['type'] == 'text' -%}
+{{ item['text'] | trim }}
+{%- elif item['type'] == 'image' -%}
+<start_of_image>
+{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+{%- if message.get('tool_calls') -%}
+{%- for tc in message['tool_calls'] -%}
+TOOL_CALL {{ {'name': tc['function']['name'], 'arguments': tc['function']['arguments']} | tojson }}
+{%- endfor -%}
+{%- endif -%}
+{{ '<end_of_turn>\n' }}
+{%- elif message['role'] == 'tool' -%}
+{{ '<start_of_turn>user\n' }}
+Tool result for {{ message.get('name', 'tool') }}:
+{%- if message.get('content') is string -%}
+{{ message['content'] | trim }}
+{%- elif message.get('content') is mapping -%}
+{{ message['content'] | tojson }}
+{%- else -%}
+{{ message.get('content') | tojson }}
+{%- endif -%}
+{{ '<end_of_turn>\n' }}
+{%- endif -%}
+{%- endfor -%}
+
+{%- if add_generation_prompt -%}
+{{ '<start_of_turn>model\n' }}
+{%- endif -%}

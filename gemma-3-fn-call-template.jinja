@@ -1,10 +1,4 @@
 {{ bos_token }}
-{%- if messages|length > 0 and messages[0]['content'] is string -%}
-{%- set _cap_string = messages[0]['content'] | trim -%}
-{%- endif -%}
-{%- if messages|length > 0 and messages[0]['content'] is iterable and messages[0]['content'] is not string and messages[0]['content']|length > 0 -%}
-{%- set _cap_type = messages[0]['content'][0]['type'] -%}
-{%- endif -%}
 {%- set has_system = messages|length > 0 and messages[0]['role'] == 'system' -%}
 
 {%- if has_system or tools -%}
@@ -31,13 +25,17 @@
 
 {%- if tools -%}
 You can call tools when needed.
-When you need a tool, respond with exactly one line in this format:
-TOOL_CALL {"name":"tool_name","arguments":{...}}
-Do not wrap TOOL_CALL in markdown code fences.
-Available tools:
+When you need a tool, respond with one or more blocks using this exact format:
+<tool_call>
+{"name": "tool_name", "arguments": {"arg": "value"}}
+</tool_call>
+Do not wrap tool calls in markdown code fences.
+Available tools in JSON schema:
+<tools>
 {%- for tool in tools -%}
-- {{ (tool['function'] if tool.get('type') == 'function' else tool) | tojson }}
+{{ (tool['function'] if tool.get('type') == 'function' else tool) | tojson }}
 {%- endfor -%}
+</tools>
 {%- endif -%}
 {{ '<end_of_turn>\n' }}
 {%- endif -%}
@@ -87,13 +85,16 @@ Available tools:
 {%- endif -%}
 {%- if message['tool_calls'] is defined and message['tool_calls'] -%}
 {%- for tc in message['tool_calls'] -%}
-TOOL_CALL {{ {'name': tc['function']['name'], 'arguments': tc['function']['arguments']} | tojson }}
+{%- set _args = tc['function']['arguments'] -%}
+<tool_call>
+{"name":"{{ tc['function']['name'] }}","arguments":{% if _args is string %}{{ _args }}{% else %}{{ _args | tojson }}{% endif %}}
+</tool_call>
 {%- endfor -%}
 {%- endif -%}
 {{ '<end_of_turn>\n' }}
 {%- elif message['role'] == 'tool' -%}
 {{ '<start_of_turn>user\n' }}
-Tool result for {{ message['name'] if message['name'] is defined else 'tool' }}:
+<tool_response>
 {%- if message['content'] is string -%}
 {{ message['content'] | trim }}
 {%- elif message['content'] is mapping -%}
@@ -101,6 +102,7 @@ Tool result for {{ message['name'] if message['name'] is defined else 'tool' }}:
 {%- else -%}
 {{ message['content'] | tojson }}
 {%- endif -%}
+</tool_response>
 {{ '<end_of_turn>\n' }}
 {%- endif -%}
 {%- endfor -%}
